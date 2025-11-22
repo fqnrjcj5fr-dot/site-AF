@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Anti-Fraud KZ — Demo сайт</title>
+  <style>
+    :root{
+      --bg:#f6f7fb; --card:#ffffff; --accent:#6b2dff; --muted:#6b7280;
+      --danger:#e11d48; --success:#059669;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{margin:0;background:linear-gradient(180deg,#f6f7fb 0%, #ffffff 100%); color:#111827;}
+    header{background:var(--card);padding:18px 24px;box-shadow:0 2px 6px rgba(15,23,42,0.06);display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20;}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px}
+    h1{font-size:16px;margin:0}
+    header p{margin:0;color:var(--muted);font-size:13px}
+    .container{max-width:1100px;margin:22px auto;padding:0 18px;display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start;}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+    .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .section-title h2{font-size:15px;margin:0}
+    .muted{color:var(--muted);font-size:13px}
+    input[type="text"], textarea, select{width:100%;padding:10px;border:1px solid #e6e9f0;border-radius:8px;font-size:14px;box-sizing:border-box}
+    button{background:var(--accent);color:white;padding:10px 12px;border:0;border-radius:8px;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(107,45,255,0.12)}
+    .row{display:flex;gap:8px}
+    .result{padding:10px;border-radius:8px;margin-top:10px}
+    .danger{background:#ffebee;color:var(--danger);border:1px solid rgba(225,29,72,0.08)}
+    .ok{background:#ecfdf5;color:var(--success);border:1px solid rgba(5,150,105,0.08)}
+    .warn{background:#fff7ed;color:#b45309;border:1px solid rgba(180,83,9,0.06)}
+    .small{font-size:13px;color:var(--muted)}
+    .list{display:grid;gap:8px}
+    .stat{display:flex;align-items:center;gap:10px}
+    .badge{background:rgba(0,0,0,0.06);padding:6px 8px;border-radius:999px;font-size:13px}
+    /* responsive */
+    @media (max-width:980px){ .container{grid-template-columns:1fr; padding:0 12px} .card{padding:12px} }
+    /* simple fake map */
+    .map{height:180px;border-radius:8px;background:linear-gradient(180deg,#eef2ff,#ffffff);display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:600}
+    /* quiz */
+    .quiz-option{padding:10px;border-radius:8px;border:1px solid #eef2ff;cursor:pointer}
+    .quiz-option:hover{box-shadow:0 6px 18px rgba(99,102,241,0.08)}
+    .member{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;border:1px dashed #eef2ff}
+    .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:white;padding:12px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(17,24,39,0.3);display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">AFKZ</div>
+    <div>
+      <h1>Anti-Fraud KZ — Demo</h1>
+      <p>Цифрлық қауіпсіздік және алаяқтыққа қарсы платформа (демо)</p>
+    </div>
+    <div style="margin-left:auto" class="small muted">Версия: Demo • Жергілікті</div>
+  </header>
+
+  <main class="container">
+    <div>
+      <!-- Message scanner -->
+      <section class="card" id="msg-scan">
+        <div class="section-title"><h2>1. Хабарлама/сілтеме тексеру</h2><div class="small muted">SMS, WhatsApp немесе сайт сілтемесін енгіз</div></div>
+        <textarea id="msgText" rows="4" placeholder="Мысалы: 'Сәлем! Сіз ұтып алдыңыз. Код: 1234. Жауап беріңіз.'"></textarea>
+        <div style="margin-top:8px" class="row">
+          <input id="linkInput" type="text" placeholder="Немесе сілтеме (https://...)">
+          <button id="scanBtn">Тексеру</button>
+          <button id="clearBtn" class="ghost">Тазалау</button>
+        </div>
+        <div id="scanResult" class="result small" style="display:none"></div>
+        <div class="small muted" style="margin-top:8px">Ескерту: Бұл — демо. Нақты қорғаныс үшін банкпен байланысыңыз.</div>
+      </section>
+
+      <!-- Number checker -->
+      <section class="card" style="margin-top:14px" id="num-check">
+        <div class="section-title"><h2>2. Нөмірді тексеру</h2><div class="small muted">Күдік туғызған телефон нөмірін салыңыз</div></div>
+        <div class="row">
+          <input id="phoneInput" type="text" placeholder="+7 700 123 45 67 немесе 87701234567">
+          <button id="checkNumBtn">Тексеру</button>
+        </div>
+        <div id="numResult" class="result small" style="display:none"></div>
+        <div style="margin-top:8px">
+          <div class="small muted">Болжамдық база: тестіленген «қызып кеткен» нөмірлер мен шағымдар саны көрсетіледі.</div>
+        </div>
+      </section>
+
+      <!-- Quiz / training -->
+      <section class="card" style="margin-top:14px" id="quiz">
+        <div class="section-title"><h2>3. Жаттығу (Quiz)</h2><div class="small muted">Бірнеше сұрақ — алаяқтықты тануды үйрен</div></div>
+        <div id="quizArea">
+          <div class="small muted">Сұрақтар дайын. Тест бастау үшін «Бастау» бас.</div>
+          <div style="margin-top:8px" class="row"><button id="startQuiz">Бастау</button><button id="showScore" class="ghost" style="display:none">Ұпайды көрсету</button></div>
+        </div>
+        <div id="quizResult" style="margin-top:10px;display:none"></div>
+      </section>
+
+      <!-- Family protection -->
+      <section class="card" style="margin-top:14px" id="family">
+        <div class="section-title"><h2>4. Отбасылық қорғау</h2><div class="small muted">Ата-ана/әжеңдерге қарау — төтенше хабарламалар туралы сенің хабардар болуың</div></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="memberName" placeholder="Аты (мысалы: Әже)" type="text">
+          <input id="memberPhone" placeholder="Тел. нөмірі" type="text">
+          <button id="addMemberBtn">Қосу</button>
+        </div>
+        <div style="margin-top:10px" id="membersList" class="list"></div>
+        <div style="margin-top:10px" class="small muted">Мүшенің атауынан кейін <em>Simulate alert</em> арқылы күдікті жағдайды эмуляциялауға болады.</div>
+      </section>
+
+    </div>
+
+    <aside>
+      <div class="card">
+        <div class="section-title"><h2>Жедел статистика</h2><div class="badge">Realtime (демо)</div></div>
+        <div class="list">
+          <div class="stat"><div><strong id="totalReports">128</strong></div><div class="small muted">Жалпы шағымдар</div></div>
+          <div class="stat"><div><strong id="todayReports">6</strong></div><div class="small muted">Бүгін</div></div>
+          <div class="stat"><div><strong id="topType">SMS фишинг</strong></div><div class="small muted">Көбірек тіркелген түр</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title"><h2>Алаяқтық картасы (демо)</h2><div class="small muted">Қазақстан бойынша</div></div>
+        <div class="map" id="fakeMap">Тест картасы: Алматы, Нұр-Сұлтан — көп хабарлама</div>
+        <div style="margin-top:8px" class="small muted">Шынайы жобаға бұл жерге онлайн карта және нақты репортерлер қоса аласың.</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="section-title"><h2>Жылдам ереже</h2><div class="small muted">5 алтын ереже</div></div>
+        <ul class="small muted">
+          <li>Банк ешқашан телефонда код сұрамайды.</li>
+          <li>Күдікті сілтемеге түспе — ресми сайтқа өзің кір.</li>
+          <li>Көзге шалаңнан сенімді көрінген ұсыныстар — жиі алаяқ.</li>
+          <li>Деректерді ешқашан жариялама.</li>
+          <li>Отбасыңа түсіндір және күдікті нәрсені көрсет.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast">Хабарлама жіберілді</div>
+
+  <script>
+    /* -------------------------
+       Demo logic: simple heuristics
+       ------------------------- */
+
+    // Blacklist keywords often used in phishing
+    const suspiciousKeywords = [
+      "ұтып алдың", "код", "растама", "urgent", "қазір төлеңіз", "банк", "құпия", "transfer", "verify", "password", "confirm", "выплата"
+    ];
+
+    // Simple suspicious domains / patterns:
+    const suspiciousDomains = ["bit.ly","tinyurl","xn--","unusual-bank","verify","secure-login","-bank","paymment","securepay"];
+
+    // Demo number reports DB (number -> reports count)
+    const reportsDB = {
+      "+7 700 123 45 67": 12,
+      "77001234567": 8,
+      "87001234567": 3,
+      "+7 701 555 00 00": 25
+    };
+
+    // Helper: normalize phone for matching
+    function normalizePhone(s){
+      return s.replace(/\s|\-|\(|\)|\+/g,"");
+    }
+
+    // SCAN MESSAGE
+    document.getElementById('scanBtn').addEventListener('click', ()=>{
+      const msg = document.getElementById('msgText').value || "";
+      const link = document.getElementById('linkInput').value || "";
+      const resultEl = document.getElementById('scanResult');
+      resultEl.style.display = 'block';
+      resultEl.className = 'result small';
+
+      // heuristics
+      const lower = msg.toLowerCase();
+      let score = 0;
+      let reasons = [];
+
+      suspiciousKeywords.forEach(k=>{
+        if(lower.includes(k)) { score += 2; reasons.push("Күдікті сөз: " + k); }
+      });
+
+      // numbers that look like codes
+      const codeMatch = msg.match(/\b\d{3,6}\b/);
+      if(codeMatch && lower.includes("код")){ score += 3; reasons.push("Хабарламада код сұралады"); }
+
+      // link checks
+      if(link){
+        const l = link.toLowerCase();
+        suspiciousDomains.forEach(d => { if(l.includes(d)) { score += 4; reasons.push("Күдікті домен/жасырын сілтеме"); }});
+        // tiny trick: domain not matching official banks keywords
+        const knownBanks = ["kaspi","halyk","halyk","forte","bank","visa","mastercard"];
+        const matchesKnown = knownBanks.some(b=>l.includes(b));
+        if(!matchesKnown && l.includes("http")) { score += 1; reasons.push("Ресми емес сілтеме болуы мүмкін"); }
+      }
+
+      // smart summary
+      if(score >= 6){
+        resultEl.classList.add('danger');
+        resultEl.innerHTML = `<strong>Нәтиже: ҚАУІПТІ</strong><div class="small muted" style="margin-top:6px">${reasons.join("; ")}</div><div style="margin-top:8px"><em>Ұсыныс:</em> Сілтемені ашпаңыз, банкке тікелей қоңырау шал, кодты ешкімге бермеңіз.</div>`;
+      } else if(score >= 3){
+        resultEl.classList.add('warn');
+        resultEl.innerHTML = `<strong>Нәтиже: КҮДІКТІ</strong><div class="small muted" style="margin-top:6px">${reasons.join("; ") || 'Кейбір әлсіз белгілер табылды.'}</div><div style="margin-top:8px"><em>Ұсыныс:</em> Сақтықпен қараңыз — ресми каналдар арқылы тексеріңіз.</div>`;
+      } else {
+        resultEl.classList.add('ok');
+        resultEl.innerHTML = `<strong>Нәтиже: Қауіпсіз сияқты</strong><div class="small muted" style="margin-top:6px">Ешқандай айқын алаяқтық белгісі табылған жоқ. Дегенмен сақ болыңыз.</div>`;
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', ()=>{
+      document.getElementById('msgText').value = "";
+      document.getElementById('linkInput').value = "";
+      document.getElementById('scanResult').style.display = 'none';
+    });
+
+    // NUMBER CHECK
+    document.getElementById('checkNumBtn').addEventListener('click', ()=>{
+      const raw = document.getElementById('phoneInput').value.trim();
+      const res = document.getElementById('numResult');
+      res.style.display = 'block';
+      res.className = 'result small';
+      if(!raw){ res.classList.add('warn'); res.innerHTML = "<strong>Қате:</strong> нөмір енгізіңіз"; return; }
+      const n = normalizePhone(raw);
+      // try exact matches in DB
+      let found = null;
+      Object.keys(reportsDB).forEach(k=>{
+        if(normalizePhone(k) === n) found = {k, count: reportsDB[k]};
+      });
+      if(found){
+        res.classList.add('danger');
+        res.innerHTML = `<strong>Нөмір туралы репорттар:</strong> ${found.count} шағым тіркелген (${found.k}).<div style="margin-top:8px" class="small muted">Ұсыныс: қоңырауды жауап бермеңіз және хабарламаларға назар аударыңыз.</div>`;
+      } else {
+        // fuzzy check: partial match
+        let partial = 0;
+        Object.keys(reportsDB).forEach(k=>{ if(normalizePhone(k).includes(n) || n.includes(normalizePhone(k))) partial += reportsDB[k]; });
+        if(partial > 0){
+          res.classList.add('warn');
+          res.innerHTML = `<strong>Пайдаланушыға ұқсас шағымдар табылды:</strong> ${partial} шағым (жақын нөмірлер бойынша).<div class="small muted">Сенімді болу үшін толық нөмірді банкке хабарлаңыз.</div>`;
+        } else {
+          res.classList.add('ok');
+          res.innerHTML = `<strong>Репорт табылған жоқ</strong><div class="small muted">Дегенмен сақтық сақтаңыз — белгісіз нөмірлерге кодтарды бермеңіз.</div>`;
+        }
+      }
+    });
+
+    // QUIZ simple
+    const quizQuestions = [
+      {
+        q: "Сізге SMS келді: 'Сіз ұтып алдыңыз! Код: 4321. Жауап беріп, кодты жіберіңіз.' Сіз не істейсіз?",
+        options:["Кодты жіберемін","Кодты жібермеймін және банкке хабарласамын","Сілтемеге кіріп қараймын"],
+        correct:1
+      },
+      {
+        q: "Банк қызметкері телефон арқылы 'сіздің картаңыз бұғатталды, кодты беріңіз' дейді. Сіз?",
+        options:["Кодты беремін","Банкке ресми нөмірден қайта қоңырау шаламын","СМС-қа жауап беремін"],
+        correct:1
+      },
+      {
+        q: "Күдікті қысқа сілтеме келді (bit.ly/...): ашасыз ба?",
+        options:["Иә, ашамын","Жоқ, ашпаймын және сілтемені тексеремін","URL қысқартуын ресми сайттан тексеремін"],
+        correct:2
+      }
+    ];
+    let quizState = { idx:0, score:0, started:false };
+    const quizArea = document.getElementById('quizArea');
+    const quizResult = document.getElementById('quizResult');
+    document.getElementById('startQuiz').addEventListener('click', ()=>{
+      quizState = { idx:0, score:0, started:true };
+      renderQuestion();
+      document.getElementById('showScore').style.display = 'inline-block';
+    });
+    function renderQuestion(){
+      const q = quizQuestions[quizState.idx];
+      quizArea.innerHTML = `<div style="font-weight:600">${q.q}</div><div style="margin-top:8px" id="opts"></div><div style="margin-top:10px" class="row"><button id="nextQ" class="ghost" ${quizState.idx>=quizQuestions.length-1 ? 'style="display:none"' : ''}>Келесі</button><button id="finishQ">Аяқтау</button></div>`;
+      const opts = document.getElementById('opts');
+      q.options.forEach((op,i)=>{
+        const d = document.createElement('div'); d.className='quiz-option'; d.textContent = op; d.dataset.i=i;
+        d.addEventListener('click', ()=>{
+          // mark selection
+          opts.querySelectorAll('.quiz-option').forEach(el=>el.style.borderColor='#eef2ff');
+          d.style.borderColor='var(--accent)';
+          d.dataset.selected = "1";
+          d.setAttribute('aria-selected','true');
+          d._sel = i;
+        });
+        opts.appendChild(d);
+      });
+      document.getElementById('nextQ')?.addEventListener('click', ()=>{
+        captureAnswer(false);
+      });
+      document.getElementById('finishQ').addEventListener('click', ()=>{
+        captureAnswer(true);
+      });
+    }
+    function captureAnswer(finish){
+      const opts = document.getElementById('opts');
+      const chosen = [...opts.children].find(c=>c._sel !== undefined);
+      if(!chosen){ alert('Жауапты таңдаңыз'); return; }
+      const chosenIdx = chosen._sel;
+      if(chosenIdx === quizQuestions[quizState.idx].correct) quizState.score += 1;
+      quizState.idx += 1;
+      if(finish || quizState.idx >= quizQuestions.length){
+        showQuizResult();
+      } else {
+        renderQuestion();
+      }
+    }
+    function showQuizResult(){
+      quizArea.innerHTML = `<div class="small muted">Тест аяқталды. Сіздің ұпайыңыз: <strong>${quizState.score}/${quizQuestions.length}</strong></div><div style="margin-top:8px"><button id="retry">Қайтадан</button></div>`;
+      document.getElementById('retry').addEventListener('click', ()=>{ document.getElementById('startQuiz').click(); });
+    }
+
+    // FAMILY MEMBERS
+    const members = [];
+    const membersList = document.getElementById('membersList');
+    function renderMembers(){
+      membersList.innerHTML = '';
+      if(members.length===0){ membersList.innerHTML = '<div class="small muted">Мүшелер қосылмаған</div>'; return; }
+      members.forEach((m, idx)=>{
+        const el = document.createElement('div'); el.className='member';
+        el.innerHTML = `<div><strong>${m.name}</strong><div class="small muted">${m.phone}</div></div><div style="display:flex;gap:8px;align-items:center"><button class="ghost" data-idx="${idx}" onclick="simulateAlert(${idx})">Simulate alert</button><button data-idx="${idx}" onclick="removeMember(${idx})">Өшіру</button></div>`;
+        membersList.appendChild(el);
+      });
+    }
+    window.simulateAlert = function(idx){
+      const m = members[idx];
+      showToast(`${m.name} үшін күдікті хабар пайда болды — тексеріңіз`);
+      // In real app: push notification to guardian, call API etc.
+    }
+    window.removeMember = function(idx){
+      members.splice(idx,1); renderMembers();
+    }
+    document.getElementById('addMemberBtn').addEventListener('click', ()=>{
+      const n = document.getElementById('memberName').value.trim();
+      const p = document.getElementById('memberPhone').value.trim();
+      if(!n || !p){ alert('Аты мен нөмірді толтырыңыз'); return; }
+      members.push({name:n, phone:p});
+      document.getElementById('memberName').value=''; document.getElementById('memberPhone').value='';
+      renderMembers();
+    });
+
+    // toast
+    function showToast(txt){
+      const t = document.getElementById('toast'); t.textContent = txt; t.style.display = 'block';
+      setTimeout(()=>{ t.style.display = 'none'; }, 3500);
+    }
+
+    // small UX: clicking suspicious links triggers warning (for demo we hook the scan button to simulate)
+    // For real: use CSP, iframe sandbox, server side checks, threat intel.
+    // initial stats
+    document.getElementById('totalReports').textContent = 128;
+    document.getElementById('todayReports').textContent = 6;
+    document.getElementById('topType').textContent = "SMS фишинг";
+
+    // expose simulate functions (for inline onclick handlers)
+    window.showToast = showToast;
+
+    // small: allow pressing Enter on phone input to check
+    document.getElementById('phoneInput').addEventListener('keypress', (e)=>{ if(e.key==='Enter') document.getElementById('checkNumBtn').click(); });
+    document.getElementById('linkInput').addEventListener('keypress', (e)=>{ if(e.key==='Enter') document.getElementById('scanBtn').click(); });
+
+    /* Note: This demo uses local heuristics. In production:
+       - Move checks to server, connect to real threat-intel DB
+       - Use ML models for phishing detection
+       - Integrate with banks / telcos for verified number lists
+       - Use push notifications to guardians, encryption, logging
+    */
+  </script>
+</body>
+</html>
